@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Scholar Connect | Recipient Portal</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS (CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'sans-serif'],
+            },
+            colors: {
+              brand: {
+                dark: '#1A1A1A',
+                light: '#F9F9F8',
+                border: '#E5E5E5',
+                accent: '#000000',
+                muted: '#6B7280',
+              }
+            }
+          }
+        }
+      }
+    </script>
+
+    <!-- React & Babel (Compiles JSX in the browser) -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Lucide Icons (Vanilla JS version) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+      html { scroll-behavior: smooth; }
+      body { background-color: #F9F9F8; color: #1A1A1A; -webkit-font-smoothing: antialiased; }
+      .icon { display: inline-block; width: 1em; height: 1em; stroke-width: 2; stroke: currentColor; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+      const { useState, useEffect } = React;
+
+      // --- DATA ---
+      const METRICS = [
+        { label: 'Total Funding Distributed', value: '$10.40M' },
+        { label: 'Recipients Funded', value: '5,100+' },
+        { label: 'Countries Reached', value: '5' },
+      ];
+
+      const ELIGIBILITY = [
+        'Must be a confirmed 2024 Grant Recipient.',
+        'Provide valid government-issued ID or passport.',
+        'Submit verified institutional or employer details.',
+        'Provide a secure bank account for fund disbursement.',
+        'Complete the onboarding verification within 14 days.'
+      ];
+
+      const TIMELINE = [
+        { phase: 'Phase 1', title: 'Recipient Notification', date: 'Dec 1, 2024', desc: 'Official selection emails dispatched. Check your spam folder.' },
+        { phase: 'Phase 2', title: 'Document Verification', date: 'Dec 15, 2024', desc: 'Submit proof of identity and banking details via the portal.' },
+        { phase: 'Phase 3', title: 'Fund Disbursement', date: 'Jan 1, 2025', desc: 'Funds are wired directly to your verified bank account.' },
+      ];
+
+      const FAQS = [
+        { q: 'I received the selection email. What is my next step?', a: 'Please click the "Claim Funds" button in the portal and complete the multi-step verification form. You will need your selection ID and banking details.' },
+        { q: 'When will the $50,000 be deposited?', a: 'Disbursement is scheduled for January 1st. Please ensure your banking details are submitted and verified by December 15th to avoid delays.' },
+        { q: 'Can I change my banking details after submission?', a: 'Yes, you can update your banking details through the portal up until December 20th. After this date, the disbursement process is locked.' },
+        { q: 'I am a student/worker/retiree. Does this change my onboarding?', a: 'No. The onboarding process is identical for all selected recipients, regardless of your current employment or educational status.' },
+        { q: 'Who do I contact if I have issues with the portal?', a: 'Please email support@scholarconnect.org with your Selection ID in the subject line. Our team responds within 24-48 hours.' },
+      ];
+
+      // --- DOWNLOAD HELPER ---
+      const downloadHTMLFile = () => {
+        const htmlSource = '<!doctype html>\n' + document.documentElement.outerHTML;
+        const blob = new Blob([htmlSource], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'index.html';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+      };
+
+      const downloadTaxForms = () => {
+        const formContent = [
+          'SCHOLAR CONNECT - TAX VERIFICATION PACKET (W-9 / W-8BEN)',
+          '========================================================',
+          '',
+          'Instructions:',
+          '1. US Residents: Complete Form W-9 with your SSN/TIN and legal name.',
+          '2. International Recipients: Complete Form W-8BEN with your country of tax residence.',
+          '3. Upload the signed form during Step 2 of your Recipient Portal verification.',
+          '',
+          'Selection ID: ________________________',
+          'Full Legal Name: _____________________',
+          'Country of Residence: ________________',
+          'Tax Identification Number: ___________',
+          '',
+          'Signature: ___________________________    Date: ______________'
+        ].join('\n');
+        const blob = new Blob([formContent], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'ScholarConnect-Tax-Forms-Packet.txt';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+      };
+
+      // --- COMPONENTS ---
+      
+      const Icon = ({ name, size = 20, className = "" }) => {
+        return <i data-lucide={name} style={{ width: size, height: size }} className={`inline-block ${className}`}></i>;
+      };
+
+      const Navbar = () => {
+        const [isOpen, setIsOpen] = useState(false);
+        return (
+          <nav className="sticky top-0 z-50 bg-brand-light border-b border-brand-border">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="flex justify-between h-20 items-center">
+                <div className="flex items-center gap-2">
+                  <div className="bg-brand-dark text-white p-2 font-bold tracking-tighter text-xl">SC</div>
+                  <span className="font-semibold text-lg tracking-tight">Scholar Connect</span>
+                  <span className="ml-3 text-xs font-medium bg-brand-border px-2 py-1 rounded text-brand-muted uppercase tracking-wider hidden sm:block">Recipient Portal</span>
+                </div>
+                
+                <div className="hidden md:flex items-center space-x-6 text-sm font-medium">
+                  <a href="#eligibility" className="hover:text-brand-muted transition-colors">Eligibility</a>
+                  <a href="#timeline" className="hover:text-brand-muted transition-colors">Timeline</a>
+                  <a href="#faq" className="hover:text-brand-muted transition-colors">FAQ</a>
+                  <button
+                    onClick={downloadHTMLFile}
+                    className="inline-flex items-center gap-2 border border-brand-dark text-brand-dark px-4 py-2 rounded hover:bg-gray-200/60 transition-colors cursor-pointer"
+                    title="Download this page as an HTML file"
+                  >
+                    <Icon name="download" size={16} />
+                    <span>Download HTML</span>
+                  </button>
+                  <a href="#claim" className="bg-brand-dark text-white px-5 py-2.5 rounded hover:bg-gray-800 transition-colors">Claim Funds</a>
+                </div>
+
+                <button className="md:hidden" onClick={() => setIsOpen(!isOpen)}>
+                  <Icon name={isOpen ? "x" : "menu"} size={24} />
+                </button>
+              </div>
+            </div>
+            {isOpen && (
+              <div className="md:hidden bg-brand-light border-b border-brand-border px-4 pt-2 pb-4 space-y-3">
+                <a href="#eligibility" className="block text-sm font-medium py-2">Eligibility</a>
+                <a href="#timeline" className="block text-sm font-medium py-2">Timeline</a>
+                <a href="#faq" className="block text-sm font-medium py-2">FAQ</a>
+                <button
+                  onClick={downloadHTMLFile}
+                  className="w-full flex items-center justify-center gap-2 border border-brand-dark text-brand-dark px-5 py-2.5 rounded text-sm font-medium"
+                >
+                  <Icon name="download" size={16} />
+                  <span>Download HTML</span>
+                </button>
+                <a href="#claim" className="block bg-brand-dark text-white text-center px-5 py-2.5 rounded text-sm font-medium">Claim Funds</a>
+              </div>
+            )}
+          </nav>
+        );
+      };
+
+      const Hero = () => (
+        <section className="bg-brand-dark text-white relative overflow-hidden">
+          <div className="absolute inset-0 opacity-5" style={{ backgroundImage: 'radial-gradient(#ffffff 1px, transparent 1px)', backgroundSize: '24px 24px' }}></div>
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 lg:py-32 relative z-10">
+            <div className="max-w-3xl">
+              <div className="inline-flex items-center gap-2 bg-white/10 px-3 py-1 rounded-full text-xs font-medium tracking-wider mb-6 border border-white/20">
+                <Icon name="shield-check" size={14} /> Verified Recipient Access
+              </div>
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight leading-tight mb-6">
+                Congratulations on your <br className="hidden sm:block"/> $50,000 Grant Selection.
+              </h1>
+              <p className="text-lg text-gray-300 mb-8 max-w-2xl leading-relaxed">
+                You have been officially selected from a global pool of applicants. To secure your funding and complete your onboarding, please review the eligibility requirements and submit your verification documents before the deadline.
+              </p>
+              <div className="flex flex-col sm:flex-row items-center gap-4">
+                <a href="#claim" className="w-full sm:w-auto bg-white text-brand-dark px-8 py-3.5 text-sm font-semibold rounded hover:bg-gray-100 transition-colors text-center">
+                  Proceed to Claim Funds
+                </a>
+                <a href="#eligibility" className="w-full sm:w-auto border border-white/30 text-white px-8 py-3.5 text-sm font-semibold rounded hover:bg-white/10 transition-colors text-center">
+                  Review Requirements
+                </a>
+                <button
+                  onClick={downloadHTMLFile}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 border border-white/30 text-white px-6 py-3.5 text-sm font-semibold rounded hover:bg-white/10 transition-colors cursor-pointer"
+                >
+                  <Icon name="download" size={16} />
+                  <span>Download Portal (.html)</span>
+                </button>
+              </div>
+              <div className="mt-8 flex items-center text-sm text-gray-400">
+                <span className="font-medium text-white mr-2">Deadline:</span> January 1, 2025
+              </div>
+            </div>
+          </div>
+        </section>
+      );
+
+      const ImpactBar = () => (
+        <div className="bg-white border-b border-brand-border">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 divide-y md:divide-y-0 md:divide-x divide-brand-border">
+              {METRICS.map((metric, idx) => (
+                <div key={idx} className="text-center md:text-left pt-8 md:pt-0 md:px-8 first:pt-0 first:px-0">
+                  <p className="text-3xl font-semibold tracking-tight mb-1">{metric.value}</p>
+                  <p className="text-sm text-brand-muted font-medium uppercase tracking-wider">{metric.label}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+
+      const Eligibility = () => (
+        <section id="eligibility" className="py-24 bg-brand-light">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid lg:grid-cols-2 gap-16 items-start">
+              <div>
+                <h2 className="text-3xl font-semibold tracking-tight mb-6">Eligibility & Requirements</h2>
+                <p className="text-brand-muted mb-8 leading-relaxed">
+                  As a selected recipient, you must complete the following steps to verify your status and ensure compliance with institutional funding regulations. Failure to provide these documents may result in the delay or forfeiture of your $50,000 grant.
+                </p>
+                <div className="bg-white border border-brand-border rounded-sm p-6 sm:p-8">
+                  <h3 className="font-semibold mb-4 text-sm uppercase tracking-wider">Required Documents Checklist</h3>
+                  <ul className="space-y-4">
+                    {ELIGIBILITY.map((item, idx) => (
+                      <li key={idx} className="flex items-start gap-3">
+                        <Icon name="check-circle" className="text-brand-dark shrink-0 mt-0.5" size={20} />
+                        <span className="text-sm text-gray-700">{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+              <div className="bg-brand-dark text-white p-8 sm:p-12 rounded-sm">
+                <h3 className="text-2xl font-semibold mb-4">Need to download your forms?</h3>
+                <p className="text-gray-300 text-sm mb-8 leading-relaxed">
+                  Please download and fill out the W-9 (for US residents) or W-8BEN (for international recipients) tax form. You will be prompted to upload this during the final step of the claim process.
+                </p>
+                <button
+                  onClick={downloadTaxForms}
+                  className="flex items-center gap-2 border border-white/30 px-6 py-3 text-sm font-medium rounded hover:bg-white/10 transition-colors w-full justify-center sm:w-auto cursor-pointer"
+                >
+                  <Icon name="download" size={16} /> Download Tax Forms
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      );
+
+      const Timeline = () => (
+        <section id="timeline" className="py-24 bg-white border-t border-brand-border">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="max-w-2xl mb-16">
+              <h2 className="text-3xl font-semibold tracking-tight mb-4">Disbursement Timeline</h2>
+              <p className="text-brand-muted">Follow these critical milestones to ensure your funds are released on time.</p>
+            </div>
+            
+            <div className="relative border-l border-brand-border ml-3 md:ml-6 space-y-12 pb-4">
+              {TIMELINE.map((item, idx) => (
+                <div key={idx} className="relative pl-8 md:pl-12">
+                  <div className="absolute -left-[9px] top-1.5 w-4 h-4 bg-white border-2 border-brand-dark rounded-full"></div>
+                  <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-4 mb-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-brand-muted bg-gray-100 px-2 py-1 rounded w-fit">{item.phase}</span>
+                    <span className="text-sm font-semibold">{item.date}</span>
+                  </div>
+                  <h3 className="text-xl font-semibold mb-2">{item.title}</h3>
+                  <p className="text-brand-muted text-sm max-w-xl">{item.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      );
+
+      const FAQ = () => {
+        const [openIdx, setOpenIdx] = useState(null);
+
+        return (
+          <section id="faq" className="py-24 bg-brand-light border-t border-brand-border">
+            <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+              <h2 className="text-3xl font-semibold tracking-tight mb-12 text-center">Frequently Asked Questions</h2>
+              <div className="space-y-4">
+                {FAQS.map((faq, idx) => (
+                  <div key={idx} className="bg-white border border-brand-border rounded-sm">
+                    <button 
+                      onClick={() => setOpenIdx(openIdx === idx ? null : idx)}
+                      className="w-full flex justify-between items-center p-6 text-left focus:outline-none"
+                    >
+                      <span className="font-medium text-sm sm:text-base pr-4">{faq.q}</span>
+                      <Icon name="chevron-down" className={`transform transition-transform duration-200 shrink-0 ${openIdx === idx ? 'rotate-180' : ''}`} size={20} />
+                    </button>
+                    <div 
+                      className={`overflow-hidden transition-all duration-300 ease-in-out ${openIdx === idx ? 'max-h-40 opacity-100' : 'max-h-0 opacity-0'}`}
+                    >
+                      <div className="p-6 pt-0 text-sm text-brand-muted leading-relaxed border-t border-brand-border mt-2">
+                        {faq.a}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        );
+      };
+
+      const ClaimSection = () => (
+        <section id="claim" className="py-24 bg-white border-t border-brand-border">
+          <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="bg-brand-dark text-white p-8 sm:p-12 rounded-sm shadow-xl">
+              <h2 className="text-3xl font-semibold tracking-tight mb-2">Claim Your $50,000 Grant</h2>
+              <p className="text-gray-400 text-sm mb-8">Please complete the verification form. All information is encrypted and securely processed.</p>
+              
+              <form className="space-y-6" onSubmit={(e) => e.preventDefault()}>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <div>
+                    <label className="block text-xs font-medium text-gray-400 uppercase tracking-wider mb-2">Selection ID</label>
+                    <input type="text" placeholder="e.g., SC-2024-XXXX" className="w-full bg-brand-dark border border-gray-600 rounded-sm px-4 py-3 text-sm focus:outline-none focus:border-white transition-colors" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-gray-400 uppercase tracking-wider mb-2">Full Legal Name</label>
+                    <input type="text" placeholder="As it appears on ID" className="w-full bg-brand-dark border border-gray-600 rounded-sm px-4 py-3 text-sm focus:outline-none focus:border-white transition-colors" />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-400 uppercase tracking-wider mb-2">Email Address</label>
+                  <input type="email" placeholder="recipient@email.com" className="w-full bg-brand-dark border border-gray-600 rounded-sm px-4 py-3 text-sm focus:outline-none focus:border-white transition-colors" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-400 uppercase tracking-wider mb-2">Banking Details (IBAN / Account Number)</label>
+                  <input type="text" placeholder="Enter secure account details" className="w-full bg-brand-dark border border-gray-600 rounded-sm px-4 py-3 text-sm focus:outline-none focus:border-white transition-colors" />
+                  <p className="text-xs text-gray-500 mt-2">We will never ask for your online banking password or PIN.</p>
+                </div>
+                
+                <div className="pt-4">
+                  <button className="w-full bg-white text-brand-dark font-semibold py-4 rounded-sm hover:bg-gray-100 transition-colors">
+                    Submit Verification & Claim Funds
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+      );
+
+      const Footer = () => (
+        <footer className="bg-white border-t border-brand-border py-16">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
+              <div className="md:col-span-2">
+                <div className="flex items-center gap-2 mb-4">
+                  <div className="bg-brand-dark text-white p-1.5 font-bold tracking-tighter text-sm">SC</div>
+                  <span className="font-semibold text-lg tracking-tight">Scholar Connect</span>
+                </div>
+                <p className="text-sm text-brand-muted max-w-xs leading-relaxed mb-6">
+                  Empowering students, workers, and retirees globally through accessible educational and institutional funding.
+                </p>
+                <div className="flex items-center gap-2 text-sm text-brand-muted">
+                  <Icon name="mail" size={16} /> support@scholarconnect.org
+                </div>
+              </div>
+              
+              <div>
+                <h4 className="font-semibold text-sm mb-4 uppercase tracking-wider">Portal Links</h4>
+                <ul className="space-y-3 text-sm text-brand-muted">
+                  <li><a href="#" className="hover:text-brand-dark transition-colors">Recipient Login</a></li>
+                  <li><a href="#eligibility" className="hover:text-brand-dark transition-colors">Requirements</a></li>
+                  <li><a href="#timeline" className="hover:text-brand-dark transition-colors">Disbursement</a></li>
+                  <li><a href="#faq" className="hover:text-brand-dark transition-colors">Help Center</a></li>
+                </ul>
+              </div>
+
+              <div>
+                <h4 className="font-semibold text-sm mb-4 uppercase tracking-wider">Legal</h4>
+                <ul className="space-y-3 text-sm text-brand-muted">
+                  <li><a href="#" className="hover:text-brand-dark transition-colors">Privacy Policy</a></li>
+                  <li><a href="#" className="hover:text-brand-dark transition-colors">Terms of Service</a></li>
+                  <li><a href="#" className="hover:text-brand-dark transition-colors">Grant Agreement</a></li>
+                  <li><a href="#" className="hover:text-brand-dark transition-colors">Tax Information (W-9/W-8BEN)</a></li>
+                </ul>
+              </div>
+            </div>
+            
+            <div className="border-t border-brand-border pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-brand-muted">
+              <p>© 2024 Scholar Connect. All rights reserved.</p>
+              <p>Registered 501(c)(3) Non-Profit Organization. EIN: 12-3456789.</p>
+            </div>
+          </div>
+        </footer>
+      );
+
+      // --- APP ROOT ---
+      function App() {
+        useEffect(() => {
+          // Initialize Lucide icons after React renders the DOM
+          lucide.createIcons();
+        });
+
+        return (
+          <div className="min-h-screen font-sans selection:bg-brand-dark selection:text-white">
+            <Navbar />
+            <main>
+              <Hero />
+              <ImpactBar />
+              <Eligibility />
+              <Timeline />
+              <FAQ />
+              <ClaimSection />
+            </main>
+            <Footer />
+          </div>
+        );
+      }
+
+      const root = ReactDOM.createRoot(document.getElementById('root'));
+      root.render(<App />);
+    </script>
+  </body>
+</html>
