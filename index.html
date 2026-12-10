@@ -16,35 +16,30 @@
       tailwind.config = {
         theme: {
           extend: {
-            fontFamily: {
-              sans: ['Inter', 'sans-serif'],
-            },
+            fontFamily: { sans: ['Inter', 'sans-serif'] },
             colors: {
-              brand: {
-                dark: '#1A1A1A',
-                light: '#F9F9F8',
-                border: '#E5E5E5',
-                accent: '#000000',
-                muted: '#6B7280',
-              }
+              brand: { dark: '#1A1A1A', light: '#F9F9F8', border: '#E5E5E5', accent: '#000000', muted: '#6B7280' }
             }
           }
         }
       }
     </script>
 
-    <!-- React & Babel (Compiles JSX in the browser) -->
+    <!-- React & Babel -->
     <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
     <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-
-    <!-- Lucide Icons (Vanilla JS version) -->
     <script src="https://unpkg.com/lucide@latest"></script>
 
     <style>
       html { scroll-behavior: smooth; }
       body { background-color: #F9F9F8; color: #1A1A1A; -webkit-font-smoothing: antialiased; }
       .icon { display: inline-block; width: 1em; height: 1em; stroke-width: 2; stroke: currentColor; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+      /* Custom scrollbar for modals */
+      .modal-scroll::-webkit-scrollbar { width: 6px; }
+      .modal-scroll::-webkit-scrollbar-track { background: transparent; }
+      .modal-scroll::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 4px; }
+      .modal-scroll::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
     </style>
   </head>
   <body>
@@ -82,46 +77,23 @@
         { q: 'Who do I contact if I have issues with the portal?', a: 'Please email support@scholarconnect.org with your Selection ID in the subject line. Our team responds within 24-48 hours.' },
       ];
 
-      // --- DOWNLOAD HELPER ---
-      const downloadHTMLFile = () => {
-        const htmlSource = '<!doctype html>\n' + document.documentElement.outerHTML;
-        const blob = new Blob([htmlSource], { type: 'text/html;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = 'index.html';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-      };
-
-      const downloadTaxForms = () => {
-        const formContent = [
-          'SCHOLAR CONNECT - TAX VERIFICATION PACKET (W-9 / W-8BEN)',
-          '========================================================',
-          '',
-          'Instructions:',
-          '1. US Residents: Complete Form W-9 with your SSN/TIN and legal name.',
-          '2. International Recipients: Complete Form W-8BEN with your country of tax residence.',
-          '3. Upload the signed form during Step 2 of your Recipient Portal verification.',
-          '',
-          'Selection ID: ________________________',
-          'Full Legal Name: _____________________',
-          'Country of Residence: ________________',
-          'Tax Identification Number: ___________',
-          '',
-          'Signature: ___________________________    Date: ______________'
-        ].join('\n');
-        const blob = new Blob([formContent], { type: 'text/plain;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = 'ScholarConnect-Tax-Forms-Packet.txt';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
+      const LEGAL_CONTENT = {
+        privacy: {
+          title: 'Privacy Policy',
+          content: `Last Updated: January 1, 2024.\n\nScholar Connect ("we," "our," or "us") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you visit our portal and submit your recipient verification details.\n\n1. Information We Collect\nWe collect personal information that you voluntarily provide to us when completing the grant claim form, including your name, email address, Selection ID, and banking details required for fund disbursement.\n\n2. How We Use Your Information\nWe use the information you provide to verify your identity, process your grant disbursement, comply with legal and tax obligations, and communicate with you regarding your grant status.\n\n3. Data Security\nWe implement administrative, technical, and physical security measures to protect your personal information. However, no electronic transmission over the Internet can be guaranteed to be 100% secure.\n\n4. Third-Party Disclosure\nWe do not sell, trade, or otherwise transfer your personally identifiable information to outside parties except as required by law or to process your disbursement (e.g., banking partners).`
+        },
+        terms: {
+          title: 'Terms of Service',
+          content: `Last Updated: January 1, 2024.\n\nBy accessing and using the Scholar Connect Recipient Portal, you agree to be bound by these Terms of Service.\n\n1. Eligibility\nAccess to this portal is strictly limited to individuals who have received a formal selection notification for the 2024 Grant Cycle. Unauthorized access is prohibited.\n\n2. Accurate Information\nYou agree to provide accurate, current, and complete information during the verification process. Providing false information may result in the immediate forfeiture of your grant and potential legal action.\n\n3. Deadline Compliance\nAll verification documents must be submitted by the stated deadline. Scholar Connect is not responsible for delays caused by technical issues on the recipient's end.\n\n4. Limitation of Liability\nScholar Connect shall not be liable for any indirect, incidental, special, consequential, or punitive damages resulting from your use of the portal.`
+        },
+        agreement: {
+          title: 'Grant Agreement',
+          content: `SCHOLAR CONNECT 2024 GRANT AGREEMENT\n\nThis Grant Agreement is entered into by and between Scholar Connect (the "Grantor") and the selected recipient (the "Grantee").\n\n1. Grant Amount\nThe Grantor agrees to award the Grantee a total sum of $50,000 USD, subject to successful identity and banking verification.\n\n2. Disbursement\nFunds will be disbursed directly to the Grantee's verified bank account on or before January 1, 2025. The Grantee is responsible for any local taxes or banking fees associated with the transfer.\n\n3. Use of Funds\nThe grant funds are intended for educational, professional development, or living expenses as outlined in the Grantee's application. The Grantee agrees not to use funds for illegal purposes.\n\n4. Reporting\nThe Grantee agrees to respond to periodic check-ins from Scholar Connect for a period of one year to confirm the impact of the grant.`
+        },
+        tax: {
+          title: 'Tax Information (W-9 / W-8BEN)',
+          content: `Tax Obligations for Grant Recipients\n\nPlease review the following important tax information regarding your $50,000 grant.\n\nFor US Residents (Form W-9):\nYou are required to provide your Taxpayer Identification Number (TIN) before funds can be disbursed. Scholar Connect will issue a Form 1099-MISC for grants exceeding $600. You are responsible for reporting this grant as income on your federal tax return.\n\nFor International Recipients (Form W-8BEN):\nYou must submit a Certificate of Foreign Status of Beneficial Owner to verify your non-US status and claim any applicable tax treaty benefits. Failure to submit this form may result in a 30% withholding tax on your grant amount.\n\nDownloading Forms:\nPlease download the appropriate form from the IRS website, complete it, and upload it during the final step of your verification process.`
+        }
       };
 
       // --- COMPONENTS ---
@@ -130,7 +102,32 @@
         return <i data-lucide={name} style={{ width: size, height: size }} className={`inline-block ${className}`}></i>;
       };
 
-      const Navbar = () => {
+      const Modal = ({ isOpen, onClose, content }) => {
+        if (!isOpen) return null;
+        return (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6">
+            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose}></div>
+            <div className="relative bg-white w-full max-w-2xl max-h-[85vh] rounded-sm shadow-2xl flex flex-col">
+              <div className="flex justify-between items-center p-6 border-b border-brand-border bg-brand-light">
+                <h2 className="text-xl font-semibold tracking-tight">{content.title}</h2>
+                <button onClick={onClose} className="p-2 hover:bg-gray-200 rounded-full transition-colors">
+                  <Icon name="x" size={20} />
+                </button>
+              </div>
+              <div className="p-6 overflow-y-auto modal-scroll whitespace-pre-wrap text-sm text-gray-700 leading-relaxed">
+                {content.content}
+              </div>
+              <div className="p-4 border-t border-brand-border bg-brand-light text-right">
+                <button onClick={onClose} className="bg-brand-dark text-white px-6 py-2 rounded-sm text-sm font-medium hover:bg-gray-800 transition-colors">
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      const Navbar = ({ onOpenModal }) => {
         const [isOpen, setIsOpen] = useState(false);
         return (
           <nav className="sticky top-0 z-50 bg-brand-light border-b border-brand-border">
@@ -142,18 +139,10 @@
                   <span className="ml-3 text-xs font-medium bg-brand-border px-2 py-1 rounded text-brand-muted uppercase tracking-wider hidden sm:block">Recipient Portal</span>
                 </div>
                 
-                <div className="hidden md:flex items-center space-x-6 text-sm font-medium">
+                <div className="hidden md:flex items-center space-x-8 text-sm font-medium">
                   <a href="#eligibility" className="hover:text-brand-muted transition-colors">Eligibility</a>
                   <a href="#timeline" className="hover:text-brand-muted transition-colors">Timeline</a>
                   <a href="#faq" className="hover:text-brand-muted transition-colors">FAQ</a>
-                  <button
-                    onClick={downloadHTMLFile}
-                    className="inline-flex items-center gap-2 border border-brand-dark text-brand-dark px-4 py-2 rounded hover:bg-gray-200/60 transition-colors cursor-pointer"
-                    title="Download this page as an HTML file"
-                  >
-                    <Icon name="download" size={16} />
-                    <span>Download HTML</span>
-                  </button>
                   <a href="#claim" className="bg-brand-dark text-white px-5 py-2.5 rounded hover:bg-gray-800 transition-colors">Claim Funds</a>
                 </div>
 
@@ -167,13 +156,6 @@
                 <a href="#eligibility" className="block text-sm font-medium py-2">Eligibility</a>
                 <a href="#timeline" className="block text-sm font-medium py-2">Timeline</a>
                 <a href="#faq" className="block text-sm font-medium py-2">FAQ</a>
-                <button
-                  onClick={downloadHTMLFile}
-                  className="w-full flex items-center justify-center gap-2 border border-brand-dark text-brand-dark px-5 py-2.5 rounded text-sm font-medium"
-                >
-                  <Icon name="download" size={16} />
-                  <span>Download HTML</span>
-                </button>
                 <a href="#claim" className="block bg-brand-dark text-white text-center px-5 py-2.5 rounded text-sm font-medium">Claim Funds</a>
               </div>
             )}
@@ -202,13 +184,6 @@
                 <a href="#eligibility" className="w-full sm:w-auto border border-white/30 text-white px-8 py-3.5 text-sm font-semibold rounded hover:bg-white/10 transition-colors text-center">
                   Review Requirements
                 </a>
-                <button
-                  onClick={downloadHTMLFile}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 border border-white/30 text-white px-6 py-3.5 text-sm font-semibold rounded hover:bg-white/10 transition-colors cursor-pointer"
-                >
-                  <Icon name="download" size={16} />
-                  <span>Download Portal (.html)</span>
-                </button>
               </div>
               <div className="mt-8 flex items-center text-sm text-gray-400">
                 <span className="font-medium text-white mr-2">Deadline:</span> January 1, 2025
@@ -259,10 +234,7 @@
                 <p className="text-gray-300 text-sm mb-8 leading-relaxed">
                   Please download and fill out the W-9 (for US residents) or W-8BEN (for international recipients) tax form. You will be prompted to upload this during the final step of the claim process.
                 </p>
-                <button
-                  onClick={downloadTaxForms}
-                  className="flex items-center gap-2 border border-white/30 px-6 py-3 text-sm font-medium rounded hover:bg-white/10 transition-colors w-full justify-center sm:w-auto cursor-pointer"
-                >
+                <button className="flex items-center gap-2 border border-white/30 px-6 py-3 text-sm font-medium rounded hover:bg-white/10 transition-colors w-full justify-center sm:w-auto">
                   <Icon name="download" size={16} /> Download Tax Forms
                 </button>
               </div>
@@ -328,46 +300,104 @@
         );
       };
 
-      const ClaimSection = () => (
-        <section id="claim" className="py-24 bg-white border-t border-brand-border">
-          <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="bg-brand-dark text-white p-8 sm:p-12 rounded-sm shadow-xl">
-              <h2 className="text-3xl font-semibold tracking-tight mb-2">Claim Your $50,000 Grant</h2>
-              <p className="text-gray-400 text-sm mb-8">Please complete the verification form. All information is encrypted and securely processed.</p>
-              
-              <form className="space-y-6" onSubmit={(e) => e.preventDefault()}>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                  <div>
-                    <label className="block text-xs font-medium text-gray-400 uppercase tracking-wider mb-2">Selection ID</label>
-                    <input type="text" placeholder="e.g., SC-2024-XXXX" className="w-full bg-brand-dark border border-gray-600 rounded-sm px-4 py-3 text-sm focus:outline-none focus:border-white transition-colors" />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-gray-400 uppercase tracking-wider mb-2">Full Legal Name</label>
-                    <input type="text" placeholder="As it appears on ID" className="w-full bg-brand-dark border border-gray-600 rounded-sm px-4 py-3 text-sm focus:outline-none focus:border-white transition-colors" />
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-gray-400 uppercase tracking-wider mb-2">Email Address</label>
-                  <input type="email" placeholder="recipient@email.com" className="w-full bg-brand-dark border border-gray-600 rounded-sm px-4 py-3 text-sm focus:outline-none focus:border-white transition-colors" />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-gray-400 uppercase tracking-wider mb-2">Banking Details (IBAN / Account Number)</label>
-                  <input type="text" placeholder="Enter secure account details" className="w-full bg-brand-dark border border-gray-600 rounded-sm px-4 py-3 text-sm focus:outline-none focus:border-white transition-colors" />
-                  <p className="text-xs text-gray-500 mt-2">We will never ask for your online banking password or PIN.</p>
-                </div>
-                
-                <div className="pt-4">
-                  <button className="w-full bg-white text-brand-dark font-semibold py-4 rounded-sm hover:bg-gray-100 transition-colors">
-                    Submit Verification & Claim Funds
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        </section>
-      );
+      const ClaimSection = () => {
+        const [isSubmitting, setIsSubmitting] = useState(false);
+        const [isSuccess, setIsSuccess] = useState(false);
 
-      const Footer = () => (
+        const handleSubmit = async (e) => {
+          e.preventDefault();
+          setIsSubmitting(true);
+          
+          const formData = new FormData(e.target);
+          
+          try {
+            const response = await fetch("https://formsubmit.co/ajax/bigteslaboy@gmail.com", {
+              method: "POST",
+              headers: { 
+                'Accept': 'application/json',
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({
+                _subject: "New Grant Claim Submission!",
+                SelectionID: formData.get('selectionId'),
+                FullName: formData.get('fullName'),
+                Email: formData.get('email'),
+                BankingDetails: formData.get('bankingDetails')
+              })
+            });
+
+            if (response.ok) {
+              setIsSuccess(true);
+              e.target.reset();
+            } else {
+              alert("Something went wrong. Please try again.");
+            }
+          } catch (error) {
+            alert("Network error. Please check your connection.");
+          } finally {
+            setIsSubmitting(false);
+          }
+        };
+
+        return (
+          <section id="claim" className="py-24 bg-white border-t border-brand-border">
+            <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="bg-brand-dark text-white p-8 sm:p-12 rounded-sm shadow-xl">
+                
+                {isSuccess ? (
+                  <div className="text-center py-12">
+                    <div className="w-16 h-16 bg-green-500/20 text-green-400 rounded-full flex items-center justify-center mx-auto mb-6">
+                      <Icon name="check" size={32} />
+                    </div>
+                    <h2 className="text-2xl font-semibold mb-4">Submission Received</h2>
+                    <p className="text-gray-400 text-sm mb-8 max-w-md mx-auto">
+                      Your verification details have been securely sent to our administration team. We will review your information and contact you via email if further action is required.
+                    </p>
+                    <button onClick={() => setIsSuccess(false)} className="text-white underline text-sm hover:text-gray-300">
+                      Submit another response
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <h2 className="text-3xl font-semibold tracking-tight mb-2">Claim Your $50,000 Grant</h2>
+                    <p className="text-gray-400 text-sm mb-8">Please complete the verification form. All information is encrypted and securely processed.</p>
+                    
+                    <form className="space-y-6" onSubmit={handleSubmit}>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                        <div>
+                          <label className="block text-xs font-medium text-gray-400 uppercase tracking-wider mb-2">Selection ID</label>
+                          <input required name="selectionId" type="text" placeholder="e.g., SC-2024-XXXX" className="w-full bg-brand-dark border border-gray-600 rounded-sm px-4 py-3 text-sm focus:outline-none focus:border-white transition-colors" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-medium text-gray-400 uppercase tracking-wider mb-2">Full Legal Name</label>
+                          <input required name="fullName" type="text" placeholder="As it appears on ID" className="w-full bg-brand-dark border border-gray-600 rounded-sm px-4 py-3 text-sm focus:outline-none focus:border-white transition-colors" />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-gray-400 uppercase tracking-wider mb-2">Email Address</label>
+                        <input required name="email" type="email" placeholder="recipient@email.com" className="w-full bg-brand-dark border border-gray-600 rounded-sm px-4 py-3 text-sm focus:outline-none focus:border-white transition-colors" />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-gray-400 uppercase tracking-wider mb-2">Banking Details (IBAN / Account Number)</label>
+                        <input required name="bankingDetails" type="text" placeholder="Enter secure account details" className="w-full bg-brand-dark border border-gray-600 rounded-sm px-4 py-3 text-sm focus:outline-none focus:border-white transition-colors" />
+                        <p className="text-xs text-gray-500 mt-2">We will never ask for your online banking password or PIN.</p>
+                      </div>
+                      
+                      <div className="pt-4">
+                        <button disabled={isSubmitting} className="w-full bg-white text-brand-dark font-semibold py-4 rounded-sm hover:bg-gray-100 transition-colors disabled:opacity-70 disabled:cursor-not-allowed">
+                          {isSubmitting ? "Processing..." : "Submit Verification & Claim Funds"}
+                        </button>
+                      </div>
+                    </form>
+                  </>
+                )}
+              </div>
+            </div>
+          </section>
+        );
+      };
+
+      const Footer = ({ onOpenModal }) => (
         <footer className="bg-white border-t border-brand-border py-16">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
@@ -397,16 +427,16 @@
               <div>
                 <h4 className="font-semibold text-sm mb-4 uppercase tracking-wider">Legal</h4>
                 <ul className="space-y-3 text-sm text-brand-muted">
-                  <li><a href="#" className="hover:text-brand-dark transition-colors">Privacy Policy</a></li>
-                  <li><a href="#" className="hover:text-brand-dark transition-colors">Terms of Service</a></li>
-                  <li><a href="#" className="hover:text-brand-dark transition-colors">Grant Agreement</a></li>
-                  <li><a href="#" className="hover:text-brand-dark transition-colors">Tax Information (W-9/W-8BEN)</a></li>
+                  <li><button onClick={() => onOpenModal('privacy')} className="hover:text-brand-dark transition-colors text-left">Privacy Policy</button></li>
+                  <li><button onClick={() => onOpenModal('terms')} className="hover:text-brand-dark transition-colors text-left">Terms of Service</button></li>
+                  <li><button onClick={() => onOpenModal('agreement')} className="hover:text-brand-dark transition-colors text-left">Grant Agreement</button></li>
+                  <li><button onClick={() => onOpenModal('tax')} className="hover:text-brand-dark transition-colors text-left">Tax Information (W-9/W-8BEN)</button></li>
                 </ul>
               </div>
             </div>
             
             <div className="border-t border-brand-border pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-brand-muted">
-              <p>© 2024 Scholar Connect. All rights reserved.</p>
+              <p>©️ 2026 Scholar Connect. All rights reserved.</p>
               <p>Registered 501(c)(3) Non-Profit Organization. EIN: 12-3456789.</p>
             </div>
           </div>
@@ -415,14 +445,18 @@
 
       // --- APP ROOT ---
       function App() {
+        const [modalState, setModalState] = useState({ isOpen: false, type: null });
+
         useEffect(() => {
-          // Initialize Lucide icons after React renders the DOM
           lucide.createIcons();
         });
 
+        const openModal = (type) => setModalState({ isOpen: true, type });
+        const closeModal = () => setModalState({ isOpen: false, type: null });
+
         return (
-          <div className="min-h-screen font-sans selection:bg-brand-dark selection:text-white">
-            <Navbar />
+          <div className="min-h-screen font-sans selection:bg-brand-dark selection:text-white relative">
+            <Navbar onOpenModal={openModal} />
             <main>
               <Hero />
               <ImpactBar />
@@ -431,7 +465,13 @@
               <FAQ />
               <ClaimSection />
             </main>
-            <Footer />
+            <Footer onOpenModal={openModal} />
+            
+            <Modal 
+              isOpen={modalState.isOpen} 
+              onClose={closeModal} 
+              content={modalState.type ? LEGAL_CONTENT[modalState.type] : {title: '', content: ''}} 
+            />
           </div>
         );
       }
